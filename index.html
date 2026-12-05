@@ -174,6 +174,7 @@ input.nm{width:100%;font:16px "Pretendard";border:1px solid var(--ln);border-rad
 .tpl .dl{background:none;color:var(--mut);padding:6px}
 .home2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .home2 button{height:64px;border-radius:14px;background:var(--p2);font-size:15px;font-weight:700}
+.ig{background:#16302a;border-radius:10px;padding:12px;margin:0 0 12px}.ig b{display:block;font-size:14px;margin-bottom:4px;color:#bdf2dd}.ig p{margin:0 0 10px;font-size:13px;color:#d7efe5;line-height:1.5}.ig em{font-style:normal;font-weight:700;color:#fff}.ig button{font-size:13px;padding:8px 12px;border-radius:8px}
 #outV{width:46%;display:block;margin:0 auto 12px;border-radius:8px;background:#000}
 </style>
 </head>
@@ -907,7 +908,9 @@ async function runExport(){
 function done(blob,ext){
   const d=new Date(),nm=`메리_${d.getMonth()+1}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.${ext}`;
   const url=URL.createObjectURL(blob);
-  const s=sheet(`<h3>다 됐어요!</h3><video id="outV" src="${url}" playsinline controls loop></video><p class="msg">${(blob.size/1048576).toFixed(1)}MB · [저장하기]를 누르고 <b>비디오 저장</b>을 고르면 사진첩에 들어가요.</p><div class="act"><button class="toy" data-x>닫기</button><button class="toy pri" id="sv">저장하기</button></div>`);
+  const gm=S.music&&S.music.guide?S.music:null;const gt=gm?fmt(gm.offset).slice(0,5):'';
+  const s=sheet(`<h3>다 됐어요!</h3><video id="outV" src="${url}" playsinline controls loop></video>${gm?`<div class="ig"><b>인스타에서 음악 붙이기</b><p>릴스 음악에서 <em>♪ ${esc(gm.name)}</em>을(를) 골라 <em>${gt}</em>부터 시작하게 맞추세요. 그래야 편집한 박자와 맞아요.</p><button class="toy" id="igCp">곡 이름·시작 지점 복사</button></div>`:''}<p class="msg">${(blob.size/1048576).toFixed(1)}MB · [저장하기]를 누르고 <b>비디오 저장</b>을 고르면 사진첩에 들어가요.</p><div class="act"><button class="toy" data-x>닫기</button><button class="toy pri" id="sv">저장하기</button></div>`);
+  const cp=s.querySelector('#igCp');if(cp)cp.onclick=async()=>{const t=`${gm.name} · ${gt}부터`;try{await navigator.clipboard.writeText(t);toast('복사했어요 · 인스타 음악 검색에 붙여 넣으세요')}catch(e){toast(t)}};
   s.querySelector('#sv').onclick=async()=>{
     if(DL){try{await DL.save({filename:nm,data:blob});toast('저장했어요')}catch(e){toast(e&&e.code==='declined'?'저장을 취소했어요':'저장하지 못했어요 ('+(e&&e.code||'오류')+')')}return}
     if(/Android/i.test(navigator.userAgent)){const a2=document.createElement('a');a2.href=url;a2.download=nm;document.body.appendChild(a2);a2.click();a2.remove();toast('저장했어요 · 갤러리(다운로드)에서 보여요');return}
