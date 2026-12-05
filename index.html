@@ -693,6 +693,7 @@ function done(blob,ext){
   const s=sheet(`<h3>다 됐어요!</h3><video id="outV" src="${url}" playsinline controls loop></video><p class="msg">${(blob.size/1048576).toFixed(1)}MB · [저장하기]를 누르고 <b>비디오 저장</b>을 고르면 사진첩에 들어가요.</p><div class="act"><button class="toy" data-x>닫기</button><button class="toy pri" id="sv">저장하기</button></div>`);
   s.querySelector('#sv').onclick=async()=>{
     if(DL){try{await DL.save({filename:nm,data:blob});toast('저장했어요')}catch(e){toast(e&&e.code==='declined'?'저장을 취소했어요':'저장하지 못했어요 ('+(e&&e.code||'오류')+')')}return}
+    if(/Android/i.test(navigator.userAgent)){const a2=document.createElement('a');a2.href=url;a2.download=nm;document.body.appendChild(a2);a2.click();a2.remove();toast('저장했어요 · 갤러리(다운로드)에서 보여요');return}
     try{if(navigator.canShare&&navigator.canShare({files:[new File([blob],nm,{type:blob.type})]})){await navigator.share({files:[new File([blob],nm,{type:blob.type})]});return}}catch(e){if(e.name==='AbortError')return}
     const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();
   };
