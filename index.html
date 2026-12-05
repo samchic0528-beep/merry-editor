@@ -220,7 +220,7 @@ input.nm{width:100%;font:16px "Pretendard";border:1px solid var(--ln);border-rad
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PPS=64, MIN=0.3;
+let PPS=64;const MIN=0.3;
 const FONTS=[
  {k:'jua',n:'주아',f:'400 {s}px "Jua"',z:1},{k:'pre',n:'프리텐다드',f:'800 {s}px "Pretendard"',z:.95},{k:'bhs',n:'검은고딕',f:'400 {s}px "Black Han Sans"',z:1},
  {k:'dohyeon',n:'도현',f:'400 {s}px "Do Hyeon"',z:1.05},{k:'bagel',n:'베이글',f:'400 {s}px "Bagel Fat One"',z:.95},{k:'gugi',n:'구기',f:'400 {s}px "Gugi"',z:1},
@@ -229,12 +229,13 @@ const FONTS=[
  {k:'hand',n:'개구쟁이',f:'700 {s}px "Gaegu"',z:1.1},{k:'pen',n:'나눔펜',f:'400 {s}px "Nanum Pen Script"',z:1.35},{k:'gamja',n:'감자꽃',f:'400 {s}px "Gamja Flower"',z:1.1},
  {k:'melody',n:'하이멜로디',f:'400 {s}px "Hi Melody"',z:1.25},{k:'dongle',n:'동글',f:'700 {s}px "Dongle"',z:1.5},{k:'cute',n:'귀여운',f:'400 {s}px "Cute Font"',z:1.4},
  {k:'single',n:'싱글데이',f:'400 {s}px "Single Day"',z:1.15},{k:'poor',n:'동화',f:'400 {s}px "Poor Story"',z:1.15},{k:'dokdo',n:'붓글씨',f:'400 {s}px "East Sea Dokdo"',z:1.45}];
-const EFFECTS=[{k:'none',n:'기본'},{k:'stroke',n:'테두리'},{k:'double',n:'두겹'},{k:'shadow',n:'그림자'},{k:'neon',n:'네온'},{k:'box',n:'상자'},{k:'bubble',n:'말풍선'},{k:'mark',n:'형광펜'},{k:'d3',n:'입체'},{k:'grad',n:'그라데'}];
+const EFFECTS=[{k:'none',n:'기본'},{k:'stroke',n:'테두리'},{k:'double',n:'두겹'},{k:'shadow',n:'그림자'},{k:'neon',n:'네온'},{k:'box',n:'상자'},{k:'bubble',n:'말풍선'},{k:'mark',n:'형광펜'},{k:'d3',n:'입체'},{k:'grad',n:'그라데'},{k:'crayon',n:'크레용'}];
+const COLORS2=['#2a8cf0','#ff5a7a','#ffd45e','#86d8bd','#c6b3ff','#ffffff','#3a2c24'];
 const ANIMS=[{k:'none',n:'없음'},{k:'pop',n:'팡!'},{k:'fade',n:'스르르'},{k:'slide',n:'쏙 올라오기'},{k:'type',n:'타자기'},{k:'bounce',n:'통통'},{k:'wobble',n:'흔들흔들'},{k:'zoom',n:'커지기'}];
 const COLORS=['#ffffff','#fff1c9','#ffd45e','#ff9f7f','#ffb4c8','#86d8bd','#9cc6ff','#3a2c24'];
 const POS=[{k:'top',n:'위',y:.2},{k:'mid',n:'가운데',y:.5},{k:'bot',n:'아래',y:.78}];
 const SPEEDS=[0.5,1,1.5,2];
-const S={clips:[],texts:[],sel:null,muteAll:false,music:null,clipVol:1,filter:{k:'none',amt:1},adj:{b:0,c:0,s:0,w:0,v:0},res:1080,t:0,playing:false,idx:-1,hist:[],fut:[],exporting:false};
+const S={clips:[],texts:[],sel:null,muteAll:false,music:null,clipVol:1,filter:{k:'none',amt:1},adj:{b:0,c:0,s:0,w:0,v:0},fit:'cover',res:1080,t:0,playing:false,idx:-1,hist:[],fut:[],exporting:false};
 const els={};          // clip id -> video element
 const gains={};        // clip id -> gain node
 let AC=null,dest=null,uid=0;
@@ -248,9 +249,9 @@ const total=()=>S.clips.reduce((a,c)=>a+len(c),0);
 const starts=()=>{let a=0;return S.clips.map(c=>{const s=a;a+=len(c);return s})};
 function at(t){const st=starts();for(let i=0;i<S.clips.length;i++){const c=S.clips[i];if(t<st[i]+len(c)-1e-4||i===S.clips.length-1)return {i,c,local:Math.min(c.outT,c.inT+Math.max(0,t-st[i])*c.speed),st:st[i]}}return null}
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
-const snap=()=>JSON.stringify({clips:S.clips.map(({id,src,inT,outT,speed,mute,dur,thumb,vol,tr,kind,kb})=>({id,src,inT,outT,speed,mute,dur,thumb,vol,tr,kind,kb})),texts:S.texts,music:S.music,clipVol:S.clipVol,filter:S.filter,adj:S.adj});
+const snap=()=>JSON.stringify({clips:S.clips.map(({id,src,inT,outT,speed,mute,dur,thumb,vol,tr,kind,kb})=>({id,src,inT,outT,speed,mute,dur,thumb,vol,tr,kind,kb})),texts:S.texts,music:S.music,clipVol:S.clipVol,filter:S.filter,adj:S.adj,fit:S.fit});
 function save(){S.hist.push(snap());if(S.hist.length>60)S.hist.shift();S.fut=[];undoState()}
-function restore(j){const o=JSON.parse(j);S.clips=o.clips;S.texts=o.texts;S.clipVol=o.clipVol??1;S.filter=o.filter||{k:'none',amt:1};S.adj=o.adj||{b:0,c:0,s:0,w:0,v:0};setMusic(o.music);S.sel=null;applyMute();layout();seek(Math.min(S.t,total()));undoState()}
+function restore(j){const o=JSON.parse(j);S.clips=o.clips;S.texts=o.texts;S.clipVol=o.clipVol??1;S.filter=o.filter||{k:'none',amt:1};S.adj=o.adj||{b:0,c:0,s:0,w:0,v:0};S.fit=o.fit||'cover';setMusic(o.music);S.sel=null;applyMute();layout();seek(Math.min(S.t,total()));undoState()}
 function undoState(){$('#undoBtn').disabled=!S.hist.length;$('#redoBtn').disabled=!S.fut.length}
 $('#undoBtn').onclick=()=>{if(!S.hist.length)return;S.fut.push(snap());restore(S.hist.pop())};
 $('#redoBtn').onclick=()=>{if(!S.fut.length)return;S.hist.push(snap());restore(S.fut.pop())};
@@ -322,6 +323,10 @@ function applyMute(){S.clips.forEach(c=>{const off=S.muteAll||c.mute;if(!isV(c))
 function unlock(){audioOn();if(AC&&AC.state==='suspended')AC.resume();vids().forEach(v=>{if(v.dataset.ok)return;v.dataset.ok=1;const p=v.play();if(p)p.then(()=>{const c=S.clips[S.idx];if(!(S.playing&&c&&els[c.id]===v))v.pause()}).catch(()=>{})})}
 
 /* ---------- drawing ---------- */
+const TINY=document.createElement('canvas');TINY.width=18;TINY.height=32;
+function contain(g,v,W,H,z){const vw=v.videoWidth||v.naturalWidth,vh=v.videoHeight||v.naturalHeight;if(!vw)return;const s=Math.min(W/vw,H/vh)*(z||1),w=vw*s,h=vh*s;g.drawImage(v,(W-w)/2,(H-h)/2,w,h)}
+function blurBg(g,v,W,H){try{const t=TINY.getContext('2d');cover(t,v,18,32,1.15);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(TINY,0,0,W,H);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,0,W,H);g.restore()}catch(e){}}
+function place(g,v,W,H,z){if(S.fit==='blur'){blurBg(g,v,W,H);contain(g,v,W,H,z)}else cover(g,v,W,H,z)}
 function cover(g,v,W,H,z){const vw=v.videoWidth||v.naturalWidth,vh=v.videoHeight||v.naturalHeight;if(!vw)return;const s=Math.max(W/vw,H/vh)*(z||1),w=vw*s,h=vh*s;g.drawImage(v,(W-w)/2,(H-h)/2,w,h)}
 const FN=tx=>FONTS.find(f=>f.k===tx.font)||FONTS[0];
 function ensureFont(tx){if(!document.fonts)return Promise.resolve();const t=(String(tx.text||'')+'메리 가나다').replace(/\n/g,'');return document.fonts.load(fontOf(tx,40),t).catch(()=>{})}
@@ -332,10 +337,19 @@ const mix=(h,k,a)=>{const x=rgb(h),y=rgb(k);return 'rgb('+x.map((v,i)=>Math.roun
 const INK='#3a2c24';
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function effectFor(tx){return tx.effect||(tx.stroke===false?'none':'stroke')}
+let NOISE=null;
+function noisePat(g){if(!NOISE){const n=document.createElement('canvas');n.width=n.height=96;const k=n.getContext('2d');for(let i=0;i<900;i++){k.fillStyle=`rgba(0,0,0,${.35+Math.random()*.6})`;const r=Math.random()*1.6+.4;k.beginPath();k.arc(Math.random()*96,Math.random()*96,r,0,7);k.fill()}NOISE=n}return g.createPattern(NOISE,'repeat')}
 function drawLine(g,ln,x,y,px,tx){
-  const c=tx.color,ef=effectFor(tx),con=dark(c)?'#ffffff':INK;g.lineJoin='round';g.miterLimit=2;
+  const segs=[];{let a=false;for(const part of String(ln).split('*')){if(part)segs.push({t:part,a});a=!a}}
+  const plain=segs.map(q=>q.t).join('');if(!plain)return;ln=plain;const hasA=segs.some(q=>q.a);
+  const c=tx.color,c2=tx.color2||'#2a8cf0',ef=effectFor(tx),con=dark(c)?'#ffffff':INK;g.lineJoin='round';g.miterLimit=2;
   const w=g.measureText(ln).width;
-  const fill=col=>{g.fillStyle=col;g.fillText(ln,x,y)},strk=(col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.strokeText(ln,x,y)};
+  const fill=col=>{if(!hasA||col!==c){g.fillStyle=col;g.fillText(ln,x,y);return}const al=g.textAlign;g.textAlign='left';let cx=x-w/2;for(const q of segs){g.fillStyle=q.a?c2:col;g.fillText(q.t,cx,y);cx+=g.measureText(q.t).width}g.textAlign=al},
+    strk=(col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.strokeText(ln,x,y)};
+  if(ef==='crayon'){const ow=Math.ceil(w+px*1.2),oh=Math.ceil(px*1.8),o=document.createElement('canvas');o.width=ow;o.height=oh;const og=o.getContext('2d');
+    og.font=g.font;og.textAlign='center';og.textBaseline='middle';const t2={...tx,effect:'none'};const j=px*.018;
+    [[0,0],[j,-j],[-j,j*.6]].forEach(([dx,dy])=>drawLine(og,segs.map(q=>q.a?'*'+q.t+'*':q.t).join(''),ow/2+dx,oh/2+dy,px,t2));
+    og.globalCompositeOperation='destination-out';og.fillStyle=noisePat(og);og.fillRect(0,0,ow,oh);g.drawImage(o,x-ow/2,y-oh/2);return}
   switch(ef){
   case 'stroke':strk(con,px*.2);fill(c);break;
   case 'double':{const ink=c===INK;strk(ink?INK:'#ffffff',px*.48);strk(ink?'#ffffff':INK,px*.24);fill(c);break}
@@ -383,8 +397,8 @@ function adjCss(j){return j?`brightness(${1+j.b/100*.6}) contrast(${1+j.c/100*.6
 function drawVid(g,v,W,H,fl,j,z){
   const f=FILTERS.find(x=>x.k===(fl&&fl.k))||FILTERS[0],a=fl&&fl.amt!=null?fl.amt:1;const on=f.k!=='none'&&a>0;
   const hasAdj=j&&(j.b||j.c||j.s);
-  if(FILTER_OK&&(on||hasAdj)){g.filter=(on?cssOf(f,a):'')+' '+(hasAdj?adjCss(j):'');cover(g,v,W,H,z);g.filter='none'}
-  else{cover(g,v,W,H,z);const sat=(on?lerp(1,f.c.s??1,a):1)*(hasAdj?1+j.s/100:1);if(!FILTER_OK&&sat<1){g.save();g.globalCompositeOperation='saturation';g.globalAlpha=Math.min(1,1-sat);g.fillStyle='#808080';g.fillRect(0,0,W,H);g.restore()}}
+  if(FILTER_OK&&(on||hasAdj)){g.filter=(on?cssOf(f,a):'')+' '+(hasAdj?adjCss(j):'');place(g,v,W,H,z);g.filter='none'}
+  else{place(g,v,W,H,z);const sat=(on?lerp(1,f.c.s??1,a):1)*(hasAdj?1+j.s/100:1);if(!FILTER_OK&&sat<1){g.save();g.globalCompositeOperation='saturation';g.globalAlpha=Math.min(1,1-sat);g.fillStyle='#808080';g.fillRect(0,0,W,H);g.restore()}}
   if(on&&f.t){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,f.ta*a*3);g.fillStyle=f.t;g.fillRect(0,0,W,H);g.restore()}
   if(j&&j.w){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=Math.min(1,Math.abs(j.w)/100*.7);g.fillStyle=j.w>0?'#ff9a3c':'#3c8cff';g.fillRect(0,0,W,H);g.restore()}
   const vg=(on&&f.v?f.v*a:0)+(j&&j.v>0?j.v/100*.7:0);
@@ -453,6 +467,7 @@ sc.addEventListener('touchstart',()=>{if(S.playing)stop()},{passive:true});
 sc.addEventListener('mousedown',()=>{if(S.playing)stop()});
 function layout(){
   if($('#ed').classList.contains('hide'))return;
+  const real=S.clips.map(len).filter(x=>x>0);const mn=real.length?Math.min(...real):1;PPS=Math.round(Math.max(64,Math.min(130,58/mn)));
   const P=pad(),T=total(),st=starts();
   let h=`<div class="ruler" style="left:${P}px">`;for(let s=0;s<=Math.ceil(T);s+=2)h+=`<span style="left:${s*PPS}px">${fmt(s).slice(0,5)}</span>`;h+='</div>';
   h+=`<div class="row" style="top:40px">`;
@@ -460,7 +475,7 @@ function layout(){
     h+=`<div class="clip ${sel?'sel':''} ${c.kind==='empty'?'empty':''}" data-clip="${c.id}" style="left:${P+st[i]*PPS+2}px;width:${w}px;background-color:${['#3a3a40','#34343a','#2e2e34'][i%3]};${c.thumb?`background-image:url('${c.thumb}')`:''}">
       ${c.kind==='image'?'<span class="ph">사진</span>':''}<span class="sp">${c.kind==='empty'?'빈 칸 ':''}${c.speed!==1?c.speed+'× · ':''}${len(c).toFixed(1)}s</span>${c.mute||(c.vol??1)===0?'<span class="mu">음소거</span>':(c.vol??1)!==1?`<span class="mu">${Math.round((c.vol??1)*100)}%</span>`:''}${sel?'<span class="hdl l" data-h="cl"></span><span class="hdl r" data-h="cr"></span>':''}</div>`});
   h+='</div>';
-  if(!(S.sel&&S.sel.k==='clip'))for(let j=1;j<S.clips.length;j++)h+=`<button class="joint ${S.clips[j].tr&&S.clips[j].tr!=='none'?'on':''}" data-tr="${j}" style="left:${P+st[j]*PPS-9}px" aria-label="전환 효과"></button>`;
+  if(!(S.sel&&S.sel.k==='clip'))for(let j=1;j<S.clips.length;j++)if((len(S.clips[j-1])*PPS>=46&&len(S.clips[j])*PPS>=46)||(S.clips[j].tr&&S.clips[j].tr!=='none'))h+=`<button class="joint ${S.clips[j].tr&&S.clips[j].tr!=='none'?'on':''}" data-tr="${j}" style="left:${P+st[j]*PPS-9}px" aria-label="전환 효과"></button>`;
   if(S.music&&S.music.beats){for(const b of S.music.beats){const x=b-S.music.offset;if(x>=0&&x<=T)h+=`<i class="beat" style="left:${P+x*PPS-1}px"></i>`}}
   h+=S.music?`<div class="mus ${S.music.guide?'guide':''}" data-act="audio" style="top:102px;left:${P}px;width:${Math.max(40,T*PPS)}px">♪ ${S.music.guide?'[박자 맞춤용] ':''}${esc(S.music.name)} <b></b></div>`:`<div class="addl" data-act="audio" style="top:102px;left:${P}px;height:26px;padding:2px 12px">+ 오디오 추가</div>`;
   S.texts.forEach((tx,i)=>{const sel=S.sel&&S.sel.k==='text'&&S.sel.id===tx.id;const w=Math.max(30,(tx.end-tx.start)*PPS);
@@ -574,7 +589,7 @@ function act(a){
 $('#muteAll').onclick=()=>{S.muteAll=!S.muteAll;applyMute();toast(S.muteAll?'모든 클립 소리를 껐어요':'클립 소리를 켰어요')};
 $('#fullBtn').onclick=()=>{$('#ed').classList.toggle('full');setTimeout(()=>{layout();paint()},30)};
 $('#resBtn').onclick=()=>{S.res=S.res===1080?720:1080;$('#resBtn').textContent=S.res+'P ▾';toast(S.res===1080?'1080P · 가장 선명해요':'720P · 내보내기가 빨라요')};
-$('#closeBtn').onclick=()=>sheet(`<h3>편집을 닫을까요?</h3><p class="msg">닫으면 지금 편집한 내용은 남지 않아요.</p><div class="act"><button class="toy" data-x>계속 편집</button><button class="toy dng" id="reallyClose">닫기</button></div>`,s=>{s.querySelector('#reallyClose').onclick=()=>{closeSheet();stop();S.clips=[];S.texts=[];S.hist=[];S.fut=[];S.sel=null;S.t=0;S.filter={k:'none',amt:1};S.adj={b:0,c:0,s:0,w:0,v:0};S.clipVol=1;setMusic(null);S.musicFile=null;$('#vids').innerHTML='';for(const k in els)delete els[k];$('#ed').classList.add('hide');$('#home').classList.remove('hide')}});
+$('#closeBtn').onclick=()=>sheet(`<h3>편집을 닫을까요?</h3><p class="msg">닫으면 지금 편집한 내용은 남지 않아요.</p><div class="act"><button class="toy" data-x>계속 편집</button><button class="toy dng" id="reallyClose">닫기</button></div>`,s=>{s.querySelector('#reallyClose').onclick=()=>{closeSheet();stop();S.clips=[];S.texts=[];S.hist=[];S.fut=[];S.sel=null;S.t=0;S.filter={k:'none',amt:1};S.adj={b:0,c:0,s:0,w:0,v:0};S.fit='cover';S.clipVol=1;setMusic(null);S.musicFile=null;$('#vids').innerHTML='';for(const k in els)delete els[k];$('#ed').classList.add('hide');$('#home').classList.remove('hide')}});
 
 /* ---------- sheets ---------- */
 function sheet(html,bind,cls){closeSheet();const L=$('#layer');L.innerHTML=`${cls?'':'<div class="dim" data-x></div>'}<div class="sheet ${cls||''}"><div class="grab"></div>${html}</div>`;
@@ -587,7 +602,7 @@ function sheetSpeed(c){
 function sheetText(tx,isNew){
   const w={effect:effectFor(tx),anim:'none',...tx};let tab='font',demo=0;
   const s=sheet(`<h3>${isNew?'자막 넣기':'자막 고치기'} <button class="toy" id="tOk">완료</button></h3>
-   <textarea class="in" id="tIn" rows="2" placeholder="예: 첫눈 오는 날 우리 아이 산책!">${esc(w.text)}</textarea>
+   <textarea class="in" id="tIn" rows="2" placeholder="예: 첫눈 오는 날 *우리 아이* 산책!  (*별표* 글자는 강조 색)">${esc(w.text)}</textarea>
    <div class="tabs">${[['font','글꼴'],['effect','효과'],['anim','등장'],['color','색·자리']].map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div>
    <div id="tBody"></div>`,null,'tsheet');
   $('#ed').classList.add('txtmode');
@@ -601,6 +616,7 @@ function sheetText(tx,isNew){
     if(tab==='effect'){B.innerHTML=`<div class="tiles">${EFFECTS.map(f=>`<button class="tile ${w.effect===f.k?'on':''}" data-e="${f.k}"><canvas data-k="${f.k}"></canvas><span>${f.n}</span></button>`).join('')}</div>`;tiles();ensureFont({...w,text:'메리'}).then(tiles)}
     if(tab==='anim')B.innerHTML=`<p class="msg">자막이 나타날 때의 움직임이에요. 누르면 미리보기로 보여 드려요.</p><div class="chips">${ANIMS.map(a=>`<button class="chip ${w.anim===a.k?'on':''}" data-a="${a.k}">${a.n}</button>`).join('')}</div>`;
     if(tab==='color')B.innerHTML=`<div class="lbl">색</div><div class="chips">${COLORS.map(c=>`<button class="sw ${w.color===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="색"></button>`).join('')}</div>
+      <div class="lbl">강조 색 — 글자를 *별표*로 감싸면 그 글자만 이 색이 돼요 (예: 나의 *1*년)</div><div class="chips">${COLORS2.map(c=>`<button class="sw ${(w.color2||'#2a8cf0')===c?'on':''}" data-c2="${c}" style="background:${c}" aria-label="강조 색"></button>`).join('')}</div>
       <div class="lbl">자리</div><div class="chips">${POS.map(p=>`<button class="chip ${w.pos===p.k?'on':''}" data-p="${p.k}">${p.n}</button>`).join('')}</div>
       <div class="lbl">크기</div><input type="range" id="tZ" min="4" max="14" step="0.5" value="${w.size}">`;
     const on=(sel,key,cb)=>B.querySelectorAll(sel).forEach(b=>b.onclick=()=>{w[key]=b.dataset[sel.slice(6,7)];B.querySelectorAll(sel).forEach(x=>x.classList.toggle('on',x===b));cb&&cb()});
@@ -609,6 +625,7 @@ function sheetText(tx,isNew){
     on('[data-a]','anim',playDemo);
     on('[data-c]','color',live);
     on('[data-p]','pos',live);
+    B.querySelectorAll('[data-c2]').forEach(b=>b.onclick=()=>{w.color2=b.dataset.c2;B.querySelectorAll('[data-c2]').forEach(x=>x.classList.toggle('on',x===b));live()});
     const z=B.querySelector('#tZ');if(z)z.oninput=e=>{w.size=+e.target.value;live()};
   };
   s.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;s.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));body()});
@@ -673,9 +690,11 @@ function sheetFilter(){
 const ADJ=[['b','밝기'],['c','대비'],['s','채도'],['w','색온도'],['v','비네트']];
 function sheetAdjust(){
   sheet(`<h3>조정 <button class="toy" data-x>완료</button></h3>
+   <div class="lbl">화면 맞춤 — 가로·사각 영상을 넣었을 때</div><div class="chips"><button class="chip ${S.fit!=='blur'?'on':''}" data-fit="cover">꽉 채우기</button><button class="chip ${S.fit==='blur'?'on':''}" data-fit="blur">흐린 배경 (가운데 원본)</button></div>
    ${ADJ.map(([k,n])=>`<div class="row2"><span class="lbl">${n}</span><input type="range" data-adj="${k}" min="${k==='v'?0:-50}" max="50" step="1" value="${S.adj[k]}"><span class="val" id="av_${k}">${S.adj[k]}</span></div>`).join('')}
    <div class="act"><button class="toy" id="aReset">초기화</button></div>`,s=>{
     let h0=null;s.querySelectorAll('[data-adj]').forEach(r=>r.oninput=()=>{if(!h0){save();h0=1}S.adj={...S.adj,[r.dataset.adj]:+r.value};s.querySelector('#av_'+r.dataset.adj).textContent=r.value;paint()});
+    s.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>{save();S.fit=b.dataset.fit;s.querySelectorAll('[data-fit]').forEach(x=>x.classList.toggle('on',x===b));paint()});
     s.querySelector('#aReset').onclick=()=>{save();S.adj={b:0,c:0,s:0,w:0,v:0};s.querySelectorAll('[data-adj]').forEach(r=>{r.value=0;s.querySelector('#av_'+r.dataset.adj).textContent=0});paint()};
   });
 }
@@ -710,7 +729,7 @@ function currentStyle(name){
   const tsel=S.sel&&S.sel.k==='text'?S.texts.find(t=>t.id===S.sel.id):S.texts[0];
   const sp=S.clips.length&&S.clips.every(c=>c.speed===S.clips[0].speed)?S.clips[0].speed:null;
   return {id:'s'+Date.now().toString(36),kind:'style',name,at:Date.now(),
-    adj:{...S.adj},text:tsel?{font:tsel.font,color:tsel.color,size:tsel.size,pos:tsel.pos,effect:effectFor(tsel),anim:tsel.anim||'none'}:null,filter:{...S.filter},speed:sp}}
+    adj:{...S.adj},fit:S.fit,text:tsel?{font:tsel.font,color:tsel.color,color2:tsel.color2,size:tsel.size,pos:tsel.pos,effect:effectFor(tsel),anim:tsel.anim||'none'}:null,filter:{...S.filter},speed:sp}}
 const descOf=o=>[o.text?`${(FONTS.find(f=>f.k===o.text.font)||FONTS[0]).n} · ${(EFFECTS.find(e=>e.k===o.text.effect)||EFFECTS[0]).n} · ${(ANIMS.find(a=>a.k===o.text.anim)||ANIMS[0]).n}`:'자막 없음',
   `필터 ${(FILTERS.find(f=>f.k===o.filter.k)||FILTERS[0]).n}${o.speed?` · ${o.speed}×`:''}`].join('<br>');
 function drawStyleThumb(c,o){c.width=100;c.height=132;const g=c.getContext('2d');const a=at(S.t),v=a&&els[a.c.id];g.fillStyle='#cdb795';g.fillRect(0,0,100,132);if(v)drawVid(g,v,100,132,o.filter,o.adj);
@@ -733,7 +752,7 @@ async function sheetStyle(){
 }
 function applyStyle(o){save();if(o.text)S.lastText={...o.text};
   if(o.text)S.texts=S.texts.map(t=>({...t,...o.text,stroke:undefined}));
-  if(o.filter)S.filter={...o.filter};if(o.adj)S.adj={...o.adj};
+  if(o.filter)S.filter={...o.filter};if(o.adj)S.adj={...o.adj};if(o.fit)S.fit=o.fit;
   if(o.speed)S.clips.forEach(c=>c.speed=o.speed);
   clampTexts();layout();bar();Promise.all(S.texts.map(ensureFont)).then(()=>seek(S.t));seek(S.t)}
 /* ---------- beats ---------- */
@@ -820,27 +839,33 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{con
   async put(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('audio','readwrite');t.objectStore('audio').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})},
   async get(k){const d=await this.open();return new Promise((ok,no)=>{const r=d.transaction('audio').objectStore('audio').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
   async del(k){try{const d=await this.open();d.transaction('audio','readwrite').objectStore('audio').delete(k)}catch(e){}}};
+const REC_TPL=[
+ {id:'rec-1year',rec:true,name:'나의 1년 모아보기',note:'캡컷 템플릿 참고 · 칸 33개 · 1칸=1박(약 124 BPM) · 흐린 배경',
+  slots:[{len:.968,tr:'none',kb:false},...Array.from({length:32},(_,i)=>({len:.484,tr:[7,15,23,31].includes(i)?'zoom':'none',kb:false}))],
+  texts:[{text:'나의 *1*년\n*모*아*보*기',start:0,end:.968,font:'hand',color:'#ffffff',color2:'#2a8cf0',size:13,pos:'mid',effect:'crayon',anim:'none'}],
+  filter:{k:'none',amt:1},adj:{b:0,c:0,s:0,w:0,v:0},fit:'blur',clipVol:0,music:null}];
+const allTpl=()=>[...REC_TPL,...TPL.list()];
 const TPL={list(){try{return JSON.parse(localStorage.getItem('merryTpl')||'[]')}catch(e){return []}},
   put(o){try{const l=this.list().filter(x=>x.id!==o.id);l.unshift(o);localStorage.setItem('merryTpl',JSON.stringify(l));return true}catch(e){return false}},
   del(id){try{localStorage.setItem('merryTpl',JSON.stringify(this.list().filter(x=>x.id!==id)));IDB.del(id)}catch(e){}}};
 async function saveTpl(name){
   if(!S.clips.length)return false;const id='tp'+Date.now().toString(36);const m=S.music;
-  const o={id,name,at:Date.now(),slots:S.clips.map(c=>({len:+len(c).toFixed(3),tr:c.tr||'none',kb:!!c.kb})),texts:S.texts.map(t=>({...t})),filter:{...S.filter},adj:{...S.adj},clipVol:S.clipVol,
+  const o={id,name,at:Date.now(),slots:S.clips.map(c=>({len:+len(c).toFixed(3),tr:c.tr||'none',kb:!!c.kb})),texts:S.texts.map(t=>({...t})),filter:{...S.filter},adj:{...S.adj},fit:S.fit,clipVol:S.clipVol,
     music:m?{name:m.name,offset:m.offset,vol:m.vol,fin:m.fin,fout:m.fout,guide:!!m.guide,beats:m.beats||null,bpm:m.bpm||null,dur:m.dur,audio:false}:null};
   if(m){try{const blob=S.musicFile||await (await fetch(m.src)).blob();await IDB.put(id,blob);o.music.audio=true}catch(e){}}
   return TPL.put(o);
 }
 const barsOf=o=>{const mx=Math.max(...o.slots.map(x=>x.len),.1);return o.slots.slice(0,14).map(x=>`<i style="height:${Math.max(25,x.len/mx*100)}%"></i>`).join('')};
-function tplRow(o,btn){const T=o.slots.reduce((a,x)=>a+x.len,0);return `<div class="tpl" data-id="${esc(o.id)}"><div class="bars">${barsOf(o)}</div><div class="inf"><b>${esc(o.name)}</b><em>칸 ${o.slots.length}개 · ${T.toFixed(1)}초${o.music?` · ♪ ${esc(o.music.name)}`:''}${o.texts.length?` · 자막 ${o.texts.length}`:''}</em></div><button data-use>${btn}</button><button class="dl" data-dl>✕</button></div>`}
-function bindTplRows(box,onUse,rerender){box.querySelectorAll('.tpl').forEach(el=>{const o=TPL.list().find(x=>x.id===el.dataset.id);
+function tplRow(o,btn){const T=o.slots.reduce((a,x)=>a+x.len,0);return `<div class="tpl" data-id="${esc(o.id)}"><div class="bars">${barsOf(o)}</div><div class="inf"><b>${o.rec?'★ ':''}${esc(o.name)}</b><em>${o.note?esc(o.note):`칸 ${o.slots.length}개 · ${T.toFixed(1)}초${o.music?` · ♪ ${esc(o.music.name)}`:''}${o.texts.length?` · 자막 ${o.texts.length}`:''}`}</em></div><button data-use>${btn}</button>${o.rec?'':'<button class="dl" data-dl>✕</button>'}</div>`}
+function bindTplRows(box,onUse,rerender){box.querySelectorAll('.tpl').forEach(el=>{const o=allTpl().find(x=>x.id===el.dataset.id);
   el.querySelector('[data-use]').onclick=()=>onUse(o);
-  el.querySelector('[data-dl]').onclick=e=>{if(el.dataset.ask){TPL.del(o.id);rerender()}else{el.dataset.ask=1;e.target.textContent='지울까요?';setTimeout(()=>{if(el.isConnected){delete el.dataset.ask;e.target.textContent='✕'}},3000)}}})}
+  const dl=el.querySelector('[data-dl]');if(dl)dl.onclick=e=>{if(el.dataset.ask){TPL.del(o.id);rerender()}else{el.dataset.ask=1;e.target.textContent='지울까요?';setTimeout(()=>{if(el.isConnected){delete el.dataset.ask;e.target.textContent='✕'}},3000)}}})}
 function sheetTpl(){
   const s=sheet(`<h3>틀 <button class="toy" data-x>닫기</button></h3>
     <button class="savebox toy" id="tNew"><span class="pl">+</span><span><b>지금 편집을 틀로 저장</b><small>칸 길이 · 전환 · 자막 · 필터 · 조정 · 음악과 박자</small></span></button>
     <div id="tNm" class="hide"><input class="nm" id="tNmIn" maxlength="20" placeholder="이름 예: 산책 4박 틀"><div class="act" style="margin-bottom:14px"><button class="toy" id="tNmNo">취소</button><button class="toy pri" id="tNmOk">저장</button></div></div>
     <div class="lbl">저장한 틀 — 지금 영상을 이 틀의 칸에 다시 채워요</div><div id="tList"></div>`);
-  const render=()=>{const L=TPL.list(),box=s.querySelector('#tList');box.innerHTML=L.length?L.map(o=>tplRow(o,'적용')).join(''):'<p class="msg">아직 저장한 틀이 없어요. 편집을 마친 뒤 위 버튼으로 저장해 두면, 홈의 [틀로 시작]에서 영상만 골라 바로 채울 수 있어요.</p>';
+  const render=()=>{const L=TPL.list(),box=s.querySelector('#tList');box.innerHTML=REC_TPL.map(o=>tplRow(o,'적용')).join('')+(L.length?L.map(o=>tplRow(o,'적용')).join(''):'<p class="msg">내가 저장한 틀은 아직 없어요. 편집을 마친 뒤 위 버튼으로 저장해 두면 여기 생겨요.</p>');
     bindTplRows(box,o=>{closeSheet();applyTplToCurrent(o)},render)};
   s.querySelector('#tNew').onclick=()=>{s.querySelector('#tNm').classList.remove('hide');s.querySelector('#tNmIn').focus()};
   s.querySelector('#tNmNo').onclick=()=>s.querySelector('#tNm').classList.add('hide');
@@ -861,7 +886,7 @@ function slotsFrom(o,media){
   return out;
 }
 async function applyTpl(o,media){
-  S.clips=slotsFrom(o,media);S.texts=o.texts.map(t=>({...t,id:'t'+(++uid)}));S.filter={...o.filter};S.adj={...o.adj};S.clipVol=o.clipVol??1;
+  S.clips=slotsFrom(o,media);S.texts=o.texts.map(t=>({...t,id:'t'+(++uid)}));S.filter={...o.filter};S.adj={...o.adj};S.fit=o.fit||'cover';S.clipVol=o.clipVol??1;
   setMusic(await tplMusic(o));if(S.music&&!S.music.beats)findBeats(S.music).then(layout);
   clampTexts();applyMute();Promise.all(S.texts.map(ensureFont)).then(paint);
   const empty=S.clips.filter(c=>c.kind==='empty').length;
@@ -871,7 +896,7 @@ function applyTplToCurrent(o){const media=S.clips.filter(c=>c.kind!=='empty').ma
 $('#tplStart').onclick=()=>{
   const L=TPL.list();
   const s=sheet(`<h3>틀로 시작 <button class="toy" data-x>닫기</button></h3><p class="msg">틀을 고른 뒤 영상·사진을 순서대로 고르면 칸에 차례로 들어가요.</p><div id="tList"></div>`);
-  const render=()=>{const L2=TPL.list(),box=s.querySelector('#tList');box.innerHTML=L2.length?L2.map(o=>tplRow(o,'고르기')).join(''):'<p class="msg">아직 저장한 틀이 없어요. 한 번 편집한 뒤 아래 도구 줄의 [틀]에서 저장하면 여기 생겨요.</p>';
+  const render=()=>{const L2=TPL.list(),box=s.querySelector('#tList');box.innerHTML='<div class="lbl">추천 틀</div>'+REC_TPL.map(o=>tplRow(o,'고르기')).join('')+'<div class="lbl" style="margin-top:14px">내 틀</div>'+(L2.length?L2.map(o=>tplRow(o,'고르기')).join(''):'<p class="msg">아직 저장한 틀이 없어요. 한 번 편집한 뒤 아래 도구 줄의 [틀]에서 저장하면 여기 생겨요.</p>');
     bindTplRows(box,o=>{closeSheet();fillTo=got=>{applyTpl(o,got)};$('#pick').value='';$('#pick').click();toast(`칸 ${o.slots.length}개 · 영상을 순서대로 골라 주세요`)},render)};
   render();
 };
